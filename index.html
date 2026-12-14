@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ليفراج" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>ليفراج — تسيير التوزيع والمبيعات</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Tajawal', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body { font-family: 'Tajawal', sans-serif; background-color: #f8fafc; color: #0f172a; overflow-x: hidden; }
+    .row-paid { background-color: #d9ead3 !important; border-color: #6aa84f !important; }
+    .row-partial { background-color: #fff2cc !important; border-color: #d6b656 !important; }
+    .row-credit { background-color: #f4cccc !important; border-color: #cc6666 !important; }
+    .row-neutral { background-color: #ffffff; border-color: #e2e8f0; }
+    .btn-touch { transition: transform 0.12s ease, background-color 0.15s ease, box-shadow 0.15s ease; }
+    .btn-touch:active { transform: scale(0.96); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade { animation: fadeIn 0.2s ease-out forwards; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-14">
+  <header class="sticky top-0 z-30 bg-slate-900 text-white shadow-md border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-3">
+        <img src="./icon-192.png" alt="ليفراج" class="w-11 h-11 rounded-2xl shadow object-cover" />
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold leading-tight">ليفراج</h1>
+          <p class="text-xs text-slate-300">تسيير التوزيع والمبيعات — 51 نقطة</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+        <button id="btnInstallApp" type="button" class="btn-touch px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-extrabold shadow">
+          تثبيت التطبيق
+        </button>
+        <button id="btnOpenPrices" type="button" class="btn-touch px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs sm:text-sm font-bold border border-slate-700">
+          الأسعار
+        </button>
+        <button id="btnOpenWeekly" type="button" class="btn-touch px-3 py-2 rounded-xl bg-blue-700 hover:bg-blue-600 text-white text-xs sm:text-sm font-bold">
+          ملخص الأسبوع
+        </button>
+        <button id="btnCopyWhatsApp" type="button" class="btn-touch px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold">
+          نسخ ملخص واتساب
+        </button>
+        <button id="btnExportCSV" type="button" class="btn-touch px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs sm:text-sm font-bold">
+          تصدير CSV
+        </button>
+      </div>
+    </div>
+    <div class="bg-slate-950 border-t border-slate-800/80">
+      <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
+        <div id="daysNav" class="flex items-center gap-1.5 shrink-0"></div>
+        <button id="btnArchiveDay" type="button" class="btn-touch shrink-0 px-3.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-extrabold shadow">
+          أرشفة اليوم وفتح يوم جديد
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl w-full mx-auto px-3 sm:px-5 mt-4 space-y-4 flex-1">
+    <section aria-label="المؤشرات المالية" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
+      <div class="bg-white rounded-2xl p-3 sm:p-3.5 border border-slate-200">
+        <div class="text-xs text-slate-500 font-bold">المجموع الكلي</div>
+        <div id="kpiTotalOrders" class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">0 دج</div>
+        <div id="kpiActiveCount" class="text-[11px] text-slate-400 mt-0.5">0 نقطة نشطة</div>
+      </div>
+      <div class="bg-emerald-50 rounded-2xl p-3 sm:p-3.5 border border-emerald-200">
+        <div class="text-xs text-emerald-800 font-bold">المقبوض كاش</div>
+        <div id="kpiCollectedCash" class="text-lg sm:text-xl font-extrabold text-emerald-700 mt-1">0 دج</div>
+        <div class="text-[11px] text-emerald-600 mt-0.5">تم البيع + المدفوع جزئياً</div>
+      </div>
+      <div class="bg-red-50 rounded-2xl p-3 sm:p-3.5 border border-red-200">
+        <div class="text-xs text-red-800 font-bold">كريدي اليوم</div>
+        <div id="kpiTodayCredit" class="text-lg sm:text-xl font-extrabold text-red-700 mt-1">0 دج</div>
+        <div class="text-[11px] text-red-600 mt-0.5">المتبقي من طلبيات اليوم</div>
+      </div>
+      <div class="bg-rose-950 text-white rounded-2xl p-3 sm:p-3.5 border border-rose-900">
+        <div class="text-xs text-rose-200 font-bold">إجمالي الديون الكلي</div>
+        <div id="kpiTotalDebt" class="text-lg sm:text-xl font-extrabold text-rose-300 mt-1">0 دج</div>
+        <div class="text-[11px] text-rose-300/80 mt-0.5">دين سابق + كريدي اليوم</div>
+      </div>
+      <div class="bg-amber-50 rounded-2xl p-3 sm:p-3.5 border border-amber-300">
+        <label for="inputDailyExpenses" class="block text-xs text-amber-900 font-bold">مصاريف اليوم</label>
+        <input id="inputDailyExpenses" type="number" min="0" step="10" placeholder="0" class="w-full mt-1 px-2.5 py-1 rounded-xl bg-white border border-amber-300 text-base sm:text-lg font-extrabold text-amber-950" />
+        <div class="text-[11px] text-amber-700 mt-0.5">إدخال مباشر (دج)</div>
+      </div>
+      <div class="bg-slate-900 text-white rounded-2xl p-3 sm:p-3.5 border border-slate-800">
+        <div class="text-xs text-slate-300 font-bold">صافي الكاش في الجيب</div>
+        <div id="kpiNetPocket" class="text-lg sm:text-xl font-extrabold text-emerald-400 mt-1">0 دج</div>
+        <div class="text-[11px] text-slate-400 mt-0.5">المقبوض كاش − مصاريف اليوم</div>
+      </div>
+    </section>
+
+    <section aria-label="عداد التحضير قبل الخروج" class="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div>
+          <h2 class="text-sm sm:text-base font-extrabold text-slate-900">عداد التحضير قبل الخروج</h2>
+          <p class="text-xs text-slate-500">مجموع الوحدات المطلوبة عبر جميع النقاط لكل منتج</p>
+        </div>
+        <span id="prepTotalPieces" class="px-3 py-1 rounded-full bg-slate-900 text-white text-xs sm:text-sm font-extrabold">0 وحدة</span>
+      </div>
+      <div id="prepGrid" class="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-2"></div>
+    </section>
+
+    <section aria-label="البحث والتصفية" class="bg-white rounded-2xl p-3 sm:p-4 border border-slate-200 space-y-3">
+      <div class="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center justify-between">
+        <input id="searchPointsInput" type="text" placeholder="ابحث باسم النقطة أو رقمها..." class="flex-1 px-4 py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-sm font-medium focus:bg-white focus:outline-none" />
+        <button id="btnAddNewPoint" type="button" class="btn-touch px-4 py-2.5 rounded-xl bg-blue-900 hover:bg-blue-800 text-white text-sm font-bold shrink-0">+ إضافة نقطة جديدة</button>
+      </div>
+      <div id="quickFilterBar" class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-0.5">
+        <button data-qfilter="all" type="button" class="qf-btn btn-touch shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white">الكل (<span id="qfAll">51</span>)</button>
+        <button data-qfilter="has_order" type="button" class="qf-btn btn-touch shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700">عنده كوموند (<span id="qfOrder">0</span>)</button>
+        <button data-qfilter="paid" type="button" class="qf-btn btn-touch shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-100 text-emerald-900">تم البيع (<span id="qfPaid">0</span>)</button>
+        <button data-qfilter="partial" type="button" class="qf-btn btn-touch shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-100 text-amber-900">تسليك جزئي (<span id="qfPartial">0</span>)</button>
+        <button data-qfilter="credit" type="button" class="qf-btn btn-touch shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-red-100 text-red-900">دين كامل (<span id="qfCredit">0</span>)</button>
+        <button data-qfilter="has_debt" type="button" class="qf-btn btn-touch shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-rose-100 text-rose-900">عنده دين (<span id="qfDebt">0</span>)</button>
+      </div>
+    </section>
+
+    <section id="pointsListSection" aria-label="قائمة نقاط التوزيع" class="space-y-3"></section>
+  </main>
+
+  <div id="installGuideModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 animate-fade p-5 space-y-3">
+      <div class="flex items-center justify-between border-b pb-3">
+        <h3 class="text-lg font-extrabold text-slate-900">إضافة «ليفراج» إلى الشاشة الرئيسية</h3>
+        <button type="button" data-close-modal="installGuideModal" class="w-8 h-8 rounded-lg bg-slate-100 font-bold">✕</button>
+      </div>
+      <div class="space-y-2.5 text-sm text-slate-700">
+        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
+          <b>أندرويد (Chrome):</b> اضغط على القائمة <b>⋮</b> ثم اختر <b>«إضافة إلى الشاشة الرئيسية»</b> أو <b>«تثبيت التطبيق»</b>.
+        </div>
+        <div class="p-3 rounded-xl bg-blue-50 border border-blue-200">
+          <b>آيفون (Safari):</b> اضغط على زر المشاركة <b>⬆</b> ثم اختر <b>«إضافة إلى الشاشة الرئيسية»</b>.
+        </div>
+      </div>
+      <div class="flex justify-end pt-2">
+        <button type="button" data-close-modal="installGuideModal" class="px-5 py-2 rounded-xl bg-slate-900 text-white text-sm font-bold">حسناً</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastStack" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-full max-w-sm px-3"></div>
+
+  <script>
+    const PRODUCTS = [
+      { id: 'mille_vanilla', name: 'ميلفاي فاني', defaultPrice: 950 },
+      { id: 'mille_choco',   name: 'ميلفاي شكولة', defaultPrice: 950 },
+      { id: 'mille_melange', name: 'ميلفاي ميلونج', defaultPrice: 950 },
+      { id: 'mille_optella', name: 'ميلفاي أوبتيلا', defaultPrice: 900 },
+      { id: 'mille_half',    name: 'نص ميلفاي', defaultPrice: 500 },
+      { id: 'pizza_thon',    name: 'بيتزا طون', defaultPrice: 750 },
+      { id: 'pizza_simple',  name: 'بيتزا سامبل', defaultPrice: 550 },
+      { id: 'pizza_poisson', name: 'بيتزا بوازو', defaultPrice: 900 },
+      { id: 'pizza_martyr',  name: 'بيتزا مرت الشهيد', defaultPrice: 550 },
+      { id: 'coca',          name: 'كوكا', defaultPrice: 550 },
+    ];
+    const WORK_DAYS = ['السبت', 'الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس'];
+    const NAV_DAYS = [...WORK_DAYS, 'الجمعة'];
+    const STORAGE_KEY = 'livraison_51_full_v1';
+    const INITIAL_NAMES = [
+      'القمري','كباتشينو','سمير','حاج عيسى','جمال 924','الزروطي','الهاشمي',
+      'سوبر ماركت 108','مقهى السكومة الداخل','مقهى السكومة الخارج','شارع دبي',
+      'الحي الإداري','الحماديين','بن حميدوش','الكارفور','حي موشون غيزان',
+      'محطات داود','أولاد حمد','قهوة المحطة القديمة'
+    ];
+    function emptyQuantities() {
+      const q = {};
+      PRODUCTS.forEach(p => q[p.id] = 0);
+      return q;
+    }
+    function defaultState() {
+      const prices = {};
+      PRODUCTS.forEach(p => prices[p.id] = p.defaultPrice);
+      const points = [];
+      for (let i = 1; i <= 51; i++) {
+        points.push({
+          id: i,
+          name: INITIAL_NAMES[i - 1] || `نقطة ${i}`,
+          command: i === 1 ? '1 كوكا + 1 ميلفاي' : '',
+          quantities: i === 1 ? { ...emptyQuantities(), coca: 1, mille_vanilla: 1 } : emptyQuantities(),
+          status: 'none',
+          paidAmount: 0,
+          returnedAmount: 0,
+          prevDebt: 0,
+          expanded: i === 1
+        });
+      }
+      return { currentDay: 'السبت', prices, points, dailyExpenses: 0, activeFilter: 'all', searchTerm: '' };
+    }
+    let state = (() => {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        return { ...defaultState(), ...JSON.parse(raw) };
+      } catch { return defaultState(); }
+    })();
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    }
+    function fmtDZD(v) {
+      return `${Math.round(Number(v || 0)).toLocaleString('ar-DZ')} دج`;
+    }
+    function computePoint(pt) {
+      let gross = 0, units = 0;
+      PRODUCTS.forEach(p => {
+        const q = Number(pt.quantities?.[p.id] || 0);
+        units += q;
+        gross += q * Number(state.prices[p.id] || 0);
+      });
+      const orderTotal = Math.max(0, gross - Number(pt.returnedAmount || 0));
+      const paidInput = Math.max(0, Number(pt.paidAmount || 0));
+      const prevDebt = Math.max(0, Number(pt.prevDebt || 0));
+      let colorState = 'neutral', collectedCash = 0, todayCredit = 0;
+      if (pt.status === 'paid') {
+        colorState = 'paid'; collectedCash = orderTotal; todayCredit = 0;
+      } else if (pt.status === 'credit') {
+        if (paidInput > 0) {
+          colorState = 'partial';
+          collectedCash = Math.min(paidInput, orderTotal + prevDebt);
+          todayCredit = Math.max(0, orderTotal - collectedCash);
+        } else {
+          colorState = 'credit'; collectedCash = 0; todayCredit = orderTotal;
+        }
+      } else if (paidInput > 0) {
+        collectedCash = Math.min(paidInput, orderTotal + prevDebt);
+        todayCredit = Math.max(0, orderTotal - collectedCash);
+      }
+      return { orderTotal, collectedCash, todayCredit, totalDebt: prevDebt + todayCredit, units, colorState };
+    }
+    function render() {
+      const daysNav = document.getElementById('daysNav');
+      daysNav.innerHTML = '';
+      NAV_DAYS.forEach(d => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = d === 'الجمعة' ? 'الجمعة (روبو)' : d;
+        b.className = `btn-touch px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold ${state.currentDay === d ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300'}`;
+        b.onclick = () => { state.currentDay = d; saveState(); render(); };
+        daysNav.appendChild(b);
+      });
+
+      let totalOrders = 0, cash = 0, credit = 0, debt = 0, units = 0, active = 0;
+      const prep = emptyQuantities();
+      state.points.forEach(pt => {
+        const c = computePoint(pt);
+        totalOrders += c.orderTotal; cash += c.collectedCash; credit += c.todayCredit; debt += c.totalDebt; units += c.units;
+        if (c.units > 0 || c.orderTotal > 0) active++;
+        PRODUCTS.forEach(p => prep[p.id] += Number(pt.quantities?.[p.id] || 0));
+      });
+      const exp = Math.max(0, Number(state.dailyExpenses || 0));
+      document.getElementById('kpiTotalOrders').textContent = fmtDZD(totalOrders);
+      document.getElementById('kpiActiveCount').textContent = `${active} نقطة نشطة من ${state.points.length}`;
+      document.getElementById('kpiCollectedCash').textContent = fmtDZD(cash);
+      document.getElementById('kpiTodayCredit').textContent = fmtDZD(credit);
+      document.getElementById('kpiTotalDebt').textContent = fmtDZD(debt);
+      document.getElementById('kpiNetPocket').textContent = fmtDZD(cash - exp);
+      document.getElementById('prepTotalPieces').textContent = `${units} وحدة`;
+
+      const prepGrid = document.getElementById('prepGrid');
+      prepGrid.innerHTML = PRODUCTS.map(p => `
+        <div class="rounded-xl p-2.5 border text-center ${prep[p.id] > 0 ? 'bg-amber-50 border-amber-300' : 'bg-slate-50 border-slate-200 opacity-75'}">
+          <div class="text-[11px] font-bold text-slate-700 truncate">${p.name}</div>
+          <div class="text-lg font-extrabold mt-0.5 ${prep[p.id] > 0 ? 'text-amber-900' : 'text-slate-400'}">${prep[p.id]}</div>
+        </div>
+      `).join('');
+
+      const list = document.getElementById('pointsListSection');
+      const q = (state.searchTerm || '').trim().toLowerCase();
+      const filtered = state.points.filter(pt => {
+        if (q && !`${pt.id} ${pt.name} ${pt.command}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      list.innerHTML = filtered.map(pt => {
+        const c = computePoint(pt);
+        const cls = c.colorState === 'paid' ? 'row-paid' : c.colorState === 'partial' ? 'row-partial' : c.colorState === 'credit' ? 'row-credit' : 'row-neutral';
+        return `
+          <article class="rounded-2xl border-2 p-3 sm:p-4 ${cls}">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-8 h-8 rounded-xl bg-slate-900 text-white font-extrabold text-xs flex items-center justify-center">${pt.id}</span>
+                <span class="font-extrabold text-base text-slate-900">${pt.name}</span>
+              </div>
+              <div class="font-extrabold text-base text-slate-900">${fmtDZD(c.orderTotal)}</div>
+            </div>
+            <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <button type="button" data-paid="${pt.id}" class="btn-touch px-3.5 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-extrabold">تم البيع</button>
+                <button type="button" data-credit="${pt.id}" class="btn-touch px-3.5 py-1.5 rounded-xl bg-red-700 text-white text-xs font-extrabold">دين</button>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-bold">المدفوع:</span>
+                <input type="number" min="0" step="50" data-paid-inp="${pt.id}" value="${pt.paidAmount || ''}" placeholder="0" class="w-24 px-2.5 py-1 rounded-xl border border-slate-300 bg-white text-sm font-extrabold" />
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    let deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; });
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+    document.getElementById('btnInstallApp').addEventListener('click', async () => {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+      } else {
+        document.getElementById('installGuideModal').classList.remove('hidden');
+      }
+    });
+    document.querySelectorAll('[data-close-modal]').forEach(b => {
+      b.addEventListener('click', () => document.getElementById(b.dataset.closeModal).classList.add('hidden'));
+    });
+    document.getElementById('inputDailyExpenses').addEventListener('input', (e) => {
+      state.dailyExpenses = Math.max(0, Number(e.target.value || 0));
+      saveState(); render();
+    });
+    document.getElementById('searchPointsInput').addEventListener('input', (e) => {
+      state.searchTerm = e.target.value; render();
+    });
+    document.getElementById('pointsListSection').addEventListener('click', (e) => {
+      const paidBtn = e.target.closest('[data-paid]');
+      if (paidBtn) {
+        const pt = state.points.find(p => p.id === Number(paidBtn.dataset.paid));
+        if (pt) { pt.status = 'paid'; pt.paidAmount = computePoint(pt).orderTotal; saveState(); render(); }
+      }
+      const credBtn = e.target.closest('[data-credit]');
+      if (credBtn) {
+        const pt = state.points.find(p => p.id === Number(credBtn.dataset.credit));
+        if (pt) { pt.status = 'credit'; saveState(); render(); }
+      }
+    });
+    document.getElementById('pointsListSection').addEventListener('input', (e) => {
+      if (e.target.matches('[data-paid-inp]')) {
+        const pt = state.points.find(p => p.id === Number(e.target.dataset.paidInp));
+        if (pt) { pt.paidAmount = Math.max(0, Number(e.target.value || 0)); saveState(); render(); }
+      }
+    });
+    render();
+  </script>
+</body>
+</html>
